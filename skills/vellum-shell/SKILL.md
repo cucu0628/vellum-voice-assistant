@@ -64,13 +64,37 @@ every shell call starts a fresh shell.
 `power` and `lock suspend` exist too: never call them unless the user explicitly
 asks for exactly that, and then say what you did.
 
+## Music: pick the player from the request
+
+"Music" does not mean one fixed player. Decide from the request, in this order:
+
+1. **The user names a player or site** ("on YouTube", "in the browser",
+   "Spotify", "Hibiki"): use exactly that.
+2. **A particular song, artist, album, music video, concert or live stream**
+   without a named player: open it in the browser, e.g.
+   `hyprctl dispatch 'hl.dsp.exec_cmd("xdg-open https://www.youtube.com/results?search_query=daft+punk+around+the+world")'`.
+   Hibiki cannot be told to start a particular track, so it is the wrong tool
+   for this even when the song is in its library.
+3. **Their own library or downloads** ("my music", "my playlist", "what
+   did I download", "shuffle my songs"): Hibiki, when installed.
+4. **Just "play some music"** with nothing specific: resume whatever player
+   was playing last (`$VQ call media playPause`); if nothing is paused,
+   start Hibiki when installed, otherwise open YouTube Music
+   (`https://music.youtube.com`).
+
+Pause, next, previous and "what's playing" go to **whatever is playing now**,
+not to Hibiki by default: `$VQ call media playPause` / `next` / `previous`
+follow the player the shell shows. To see what plays, list the players with
+`busctl --user list | grep -i mpris`; a browser tab's song is usually in its
+window title (`hyprctl -j clients | jq -r '.[].title'`, e.g. `... - YouTube`).
+
 ## Hibiki (music player)
 
 Hibiki (https://github.com/cucu0628/Hibiki) is a Qt music player that may be
-installed as `~/.local/bin/hibiki`. Skip this section if it is not. It downloads YouTube music as Opus into `~/Music/hibiki/<folder>/`
-and plays it, and it follows the Vellum theme. When the user says "zene",
-"music", "Hibiki" or names a song without another player, mean Hibiki.
-`playerctl` is not installed: control it over MPRIS with `busctl`.
+installed as `~/.local/bin/hibiki`. Skip this section if it is not. It
+downloads YouTube music as Opus into `~/Music/hibiki/<folder>/`, plays it and
+follows the Vellum theme. Use it by the rules above, not for every mention of
+music. `playerctl` is not installed: control it over MPRIS with `busctl`.
 
 ```bash
 S=org.mpris.MediaPlayer2.hibiki; O=/org/mpris/MediaPlayer2; P=org.mpris.MediaPlayer2.Player
@@ -99,8 +123,9 @@ allowed, so shell variables may be refused.
 - "Do I have X?": `ls ~/Music/hibiki/*/ | grep -i "<words>"` (folders are
   albums, playlists or `Singles`).
 - Limits: Hibiki cannot be told over D-Bus to play one particular track
-  (`OpenUri` does nothing) or to download something. For those, raise the
-  window and tell the user it is there to pick, in one sentence. Do not run
+  (`OpenUri` does nothing) or to download something. When the user asks
+  Hibiki by name for those, raise the window and tell them it is there to
+  pick, in one sentence; otherwise use the browser (rule 2 above). Do not run
   `yt-dlp` yourself: files outside Hibiki's downloader miss its library.
 - Only call `org.mpris.MediaPlayer2 Quit` when the user asks to close Hibiki;
   closing the window keeps it playing in the tray.

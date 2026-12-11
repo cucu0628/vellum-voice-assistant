@@ -55,7 +55,9 @@ var desktopCommands = [
     // ends the whole turn when one command is refused, so keep these open.
     "xdg-settings get", "xdg-mime query", "which", "echo", "printenv", "whoami", "id",
     "uname", "hostname", "pgrep", "ps", "grep", "jq", "wc", "sort", "tail", "cut", "tr", "sleep",
-    // Hibiki over MPRIS: only its own bus name, never the whole session bus.
+    // Which media players exist (read-only), then Hibiki over MPRIS: only
+    // its own bus name, never the whole session bus.
+    "busctl --user list",
     "busctl --user call org.mpris.MediaPlayer2.hibiki",
     "busctl --user get-property org.mpris.MediaPlayer2.hibiki",
     "busctl --user set-property org.mpris.MediaPlayer2.hibiki",
