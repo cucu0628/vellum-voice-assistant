@@ -33,6 +33,9 @@ Scope {
     readonly property string access: setting("access", "desktop")
     readonly property int conversationMinutes: setting("conversationMinutes", 10)
     readonly property bool autoClose: setting("autoClose", true)
+    // Game mode: the speech model leaves the GPU and the hotkey does nothing
+    // until it ends. `=== true` keeps older shells without the member working.
+    readonly property bool gameMode: api ? api.gameModeActive === true : false
 
     function setting(key, fallback) {
         return api ? api.setting(key, fallback) : fallback;
@@ -95,6 +98,8 @@ Scope {
     // ---- actions ----------------------------------------------------------
 
     function openPanel() {
+        if (gameMode)
+            return;
         if (!panelOpen) {
             var screen = api ? api.focusedScreen() : null;
             panelScreen = screen ? screen : (Quickshell.screens.length > 0 ? Quickshell.screens[0] : null);
@@ -114,7 +119,7 @@ Scope {
     }
 
     function listen() {
-        if (phase === "listening")
+        if (phase === "listening" || gameMode)
             return;
         if (phase === "thinking" || phase === "answering")
             cancelAgent();
@@ -174,7 +179,7 @@ Scope {
     // Sends typed or recognised text to the selected agent.
     function ask(text) {
         text = String(text || "").replace(/^[\s\-]+/, "").trim();
-        if (text === "")
+        if (text === "" || gameMode)
             return;
         transcript = text;
         answer = "";
@@ -206,7 +211,7 @@ Scope {
 
     function sendWorker(command) {
         unloadTimer.restart();
-        if (workerState === "missing")
+        if (workerState === "missing" || gameMode)
             return;
         if (!worker.running) {
             pending = pending.concat([command]);
@@ -349,7 +354,7 @@ Scope {
                 } else {
                     if (root.workerState === "missing")
                         root.workerState = "stopped";
-                    if (root.preload && !root.worker.running) {
+                    if (root.preload && !root.gameMode && !root.worker.running) {
                         root.workerState = "loading";
                         root.worker.running = true;
                         root.unloadTimer.restart();
@@ -703,7 +708,7 @@ Scope {
         function close(): void { root.closePanel(); }
         function ask(text: string): void { root.openPanel(); root.ask(text); }
         function reset(): void { root.newConversation(); }
-        function status(): string { return root.phase + " " + root.workerState; }
+        function status(): string { return root.phase + " " + root.workerState + (root.gameMode ? " gamemode" : ""); }
         function lastAnswer(): string { return root.answer; }
         // claude | codex | opencode | antigravity
         function setAgent(id: string): void { if (root.api) root.api.setSetting("agent", id); }
@@ -716,6 +721,22 @@ Scope {
     onSourceChanged: restartWorker()
     onSilenceMsChanged: restartWorker()
     onAutoStopChanged: restartWorker()
+
+    onGameModeChanged: {
+        if (gameMode) {
+            cancel();
+            closePanel();
+            pending = [];
+            if (worker.running)
+                worker.write("quit\n");
+            if (api)
+                api.log("game mode: speech model unloaded, assistant paused");
+        } else if (preload && workerState === "stopped" && !worker.running) {
+            workerState = "loading";
+            worker.running = true;
+            unloadTimer.restart();
+        }
+    }
 
     function restartWorker() {
         if (worker.running && !busy)

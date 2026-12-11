@@ -29,6 +29,9 @@ is free?". Speech recognition runs on the GPU and Claude Code answers.*
   dispatchers and the [Hibiki](https://github.com/cucu0628/Hibiki) music player.
 - **Animated mascot.** The ghost sleeps, listens (its body follows your voice
   level), thinks, talks, smiles when it is done and frowns on errors.
+- **Steps aside for games.** While Vellum's game mode is on, the speech model
+  is unloaded from the GPU and the hotkey does nothing. It needs a shell whose
+  plugin API has `gameModeActive`; on older shells this is skipped.
 - **Short conversations.** Follow-up requests within a few minutes continue
   the same agent session.
 

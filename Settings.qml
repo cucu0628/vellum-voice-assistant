@@ -278,8 +278,8 @@ Column {
     SharedUi.SettingRow {
         theme: root.theme
         label: "Hotkey"
-        description: "Bound in ~/.config/hypr/vellum-binds.lua to: quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call voiceAssistant toggle. For push to talk, call start on press and stop on release, and turn off Stop on pause."
-        detail: "Super + C"
+        description: "Bound in ~/.config/hypr/vellum-binds.lua to: quickshell ipc --path ~/.config/quickshell/vellum_shell/shell.qml call voiceAssistant toggle. For push to talk, call start on press and stop on release, and turn off Stop on pause. While game mode is on, the hotkey does nothing and the speech model is unloaded."
+        detail: root.api && root.api.gameModeActive === true ? "Off during game mode" : "Super + C"
         controlWidth: 0
     }
 }
