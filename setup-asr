@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Installs the speech-recognition worker of the Pötty plugin into a private
+# Python environment: uv, Python 3.12, PyTorch for ROCm and the qwen-asr
+# package, then downloads the Qwen3-ASR model. Nothing is installed system wide.
+#
+#   setup-asr              install or update everything
+#   setup-asr --check      print the state of the environment as JSON and exit
+#
+# Environment overrides:
+#   VELLUM_ASSISTANT_HOME  install root (default ~/.local/share/vellum-assistant)
+#   ASR_TORCH_INDEX        PyTorch wheel index (default ROCm 7.2)
+#   ASR_MODEL              model to pre-download (default Qwen/Qwen3-ASR-1.7B)
+set -euo pipefail
+
+root="${VELLUM_ASSISTANT_HOME:-${XDG_DATA_HOME:-$HOME/.local/share}/vellum-assistant}"
+venv="$root/venv"
+uv="$root/bin/uv"
+torch_index="${ASR_TORCH_INDEX:-https://download.pytorch.org/whl/rocm7.2}"
+model="${ASR_MODEL:-Qwen/Qwen3-ASR-1.7B}"
+
+if [[ "${1:-}" == "--check" ]]; then
+    if [[ -x "$venv/bin/python" ]] && "$venv/bin/python" -c 'import qwen_asr, torch' 2>/dev/null; then
+        printf '{"ready": true, "python": "%s"}\n' "$venv/bin/python"
+    else
+        printf '{"ready": false, "python": "%s"}\n' "$venv/bin/python"
+    fi
+    exit 0
+fi
+
+mkdir -p "$root/bin"
+
+if [[ ! -x "$uv" ]]; then
+    if command -v uv >/dev/null 2>&1; then
+        ln -sf "$(command -v uv)" "$uv"
+    else
+        echo ">> Downloading uv"
+        tmp="$(mktemp -d)"
+        trap 'rm -rf "$tmp"' EXIT
+        curl -fsSL -o "$tmp/uv.tar.gz" \
+            "https://github.com/astral-sh/uv/releases/latest/download/uv-x86_64-unknown-linux-gnu.tar.gz"
+        tar -xzf "$tmp/uv.tar.gz" -C "$tmp"
+        install -m 0755 "$tmp"/uv-*/uv "$uv"
+    fi
+fi
+
+export UV_PYTHON_INSTALL_DIR="$root/python"
+export UV_CACHE_DIR="$root/cache"
+
+if [[ ! -x "$venv/bin/python" ]]; then
+    echo ">> Creating Python 3.12 environment in $venv"
+    "$uv" venv --python 3.12 "$venv"
+fi
+
+echo ">> Installing PyTorch from $torch_index"
+"$uv" pip install --python "$venv/bin/python" --index-url "$torch_index" torch
+
+echo ">> Installing qwen-asr"
+# The PyTorch index only serves torch and its own dependencies; everything else
+# comes from PyPI, while the ROCm torch build stays pinned.
+"$uv" pip install --python "$venv/bin/python" \
+    --extra-index-url "$torch_index" --index-strategy unsafe-best-match \
+    qwen-asr numpy
+
+echo ">> Checking the GPU"
+"$venv/bin/python" - <<'PY'
+import torch
+if not torch.cuda.is_available():
+    raise SystemExit("PyTorch does not see the GPU (ROCm). The worker would run on the CPU.")
+print("GPU:", torch.cuda.get_device_name(0), "| torch", torch.__version__)
+PY
+
+echo ">> Downloading $model"
+"$venv/bin/python" -c 'import sys; from huggingface_hub import snapshot_download; print(snapshot_download(sys.argv[1]))' "$model"
+
+# The venv holds its own copy of every wheel; the download cache only costs disk.
+"$uv" cache clean >/dev/null 2>&1 || true
+
+echo ">> Done. Turn on Pötty in Settings > Plugins."

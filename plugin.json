@@ -1,0 +1,15 @@
+{
+  "id": "voice-assistant",
+  "name": "Pötty",
+  "version": "1.0.0",
+  "author": "Vellum Shell",
+  "description": "A tiny animated ghost that drops down from the top bar on a hotkey, listens with Qwen3-ASR on your GPU and passes your spoken requests to Claude Code, Codex, OpenCode or Antigravity.",
+  "license": "GPL-3.0-or-later",
+  "homepage": "https://github.com/cucu0628/vellum-voice-assistant",
+  "icon": "󰊠",
+  "vellumApi": 1,
+  "entryPoints": {
+    "main": "Main.qml",
+    "settings": "Settings.qml"
+  }
+}

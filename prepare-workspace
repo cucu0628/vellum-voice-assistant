@@ -1,0 +1,31 @@
+#!/usr/bin/env bash
+# Builds the directory the AI agents run in, outside the shell repository so
+# its contributor AGENTS.md does not reach them:
+#
+#   <workspace>/AGENTS.md, GEMINI.md          Pötty's persona (Codex, OpenCode, Antigravity)
+#   <workspace>/.claude/skills/<skill>/       Claude Code (and OpenCode)
+#   <workspace>/.agents/skills/<skill>/       Codex, OpenCode, Antigravity
+#
+# Skills are copied, not linked: Antigravity refuses symlinked skill folders.
+#
+#   prepare-workspace <workspace> <skills dir> <persona text>
+set -euo pipefail
+
+workspace="$1"
+skills="$2"
+persona="$3"
+
+mkdir -p "$workspace/.claude/skills" "$workspace/.agents/skills"
+
+for target in "$workspace/.claude/skills" "$workspace/.agents/skills"; do
+    for skill in "$skills"/*/; do
+        [[ -f "$skill/SKILL.md" ]] || continue
+        name="$(basename "$skill")"
+        rm -rf "${target:?}/$name"
+        cp -r "$skill" "$target/$name"
+    done
+done
+
+for file in AGENTS.md GEMINI.md; do
+    printf '# Pötty\n\n%s\n' "$persona" > "$workspace/$file"
+done
