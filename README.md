@@ -1,6 +1,6 @@
 # Pötty: a voice assistant for Vellum Shell
 
-Pötty is a small ghost that drops down from the top bar of
+Pötty is a small white cat that drops down from the top bar of
 [Vellum Shell](https://github.com/cucu0628/vellum_shell) when you press a
 hotkey. You talk, it turns your speech into text with
 [Qwen3-ASR](https://huggingface.co/Qwen/Qwen3-ASR-1.7B) running locally on your
@@ -27,8 +27,11 @@ is free?". Speech recognition runs on the GPU and Claude Code answers.*
 - **Knows the shell.** A bundled `vellum-shell` skill describes Vellum's IPC,
   the `vellum` daemon, `settings.json`, the bar, plugins, Hyprland's Lua
   dispatchers and the [Hibiki](https://github.com/cucu0628/Hibiki) music player.
-- **Animated mascot.** The ghost sleeps, listens (its body follows your voice
-  level), thinks, talks, smiles when it is done and frowns on errors.
+- **Animated mascot.** A little sumi-e style cat: it smiles with ^^ eyes at
+  rest, peeks around, twitches an ear and swishes its tail now and then. It
+  perks its ears and swells with your voice while listening, reads while
+  transcribing, looks around while thinking, chatters while answering and
+  lays its ears back on errors.
 - **Steps aside for games.** While Vellum's game mode is on, the speech model
   is unloaded from the GPU and the hotkey does nothing. It needs a shell whose
   plugin API has `gameModeActive`; on older shells this is skipped.
