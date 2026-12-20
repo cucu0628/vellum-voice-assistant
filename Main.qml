@@ -1,3 +1,5 @@
+pragma ComponentBehavior: Bound
+
 import QtQuick
 import Quickshell
 import Quickshell.Io
@@ -743,11 +745,40 @@ Scope {
             worker.write("quit\n");
     }
 
-    property AssistantPanel panel: AssistantPanel {
-        api: root.api
-        assistant: root
-        screen: root.panelScreen
-        opened: root.panelOpen
+    // Keep the fullscreen PanelWindow and Mascot unloaded while the panel is
+    // closed so the plugin does not hold an idle Wayland surface or GL context.
+    property bool _panelKeepAlive: false
+
+    onPanelOpenChanged: {
+        if (panelOpen) {
+            panelUnloadTimer.stop();
+            _panelKeepAlive = true;
+        } else if (_panelKeepAlive) {
+            panelUnloadTimer.restart();
+        }
+    }
+
+    property Timer panelUnloadTimer: Timer {
+        interval: 450
+        onTriggered: if (!root.panelOpen) root._panelKeepAlive = false
+    }
+
+    property Item panelHost: Item {
+        width: 0
+        height: 0
+        visible: false
+
+        Loader {
+            active: root.panelOpen || root._panelKeepAlive
+            sourceComponent: Component {
+                AssistantPanel {
+                    api: root.api
+                    assistant: root
+                    screen: root.panelScreen
+                    opened: root.panelOpen
+                }
+            }
+        }
     }
 
     Component.onCompleted: {
